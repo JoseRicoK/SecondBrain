@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getUserProfile } from "@/lib/subscription-operations";
 import * as policy from "@/middleware/subscription";
+const access = vi.hoisted(() => ({ enabled: false }));
+vi.mock("@/lib/supabase", () => ({
+  getDatabaseClient: () => ({ rpc: async () => ({ data: access.enabled }) }),
+}));
 vi.mock("@/lib/subscription-operations", () => ({ getUserProfile: vi.fn() }));
 const profile = (plan: string, status = "active") =>
   ({ subscription: { plan, status } }) as any;
 beforeEach(() => {
+  access.enabled = false;
   vi.mocked(getUserProfile).mockReset();
 });
 
@@ -69,3 +74,16 @@ describe("plan permissions and monthly boundaries", () => {
     });
   }
 });
+
+it.each(["free", "pro", "elite"])(
+  "courtesy grants PRO permissions to inactive %s accounts",
+  async (plan) => {
+    access.enabled = true;
+    vi.mocked(getUserProfile).mockResolvedValue(profile(plan, "inactive"));
+    expect(await policy.getEffectivePlan("u")).toBe("pro");
+    expect(await policy.needsSubscriptionUpgrade("u")).toBe(false);
+    expect(await policy.canUseFeature("u", "hasStatistics")).toBe(true);
+    expect(await policy.canSendPersonalChatMessage("u", 49)).toBe(true);
+    expect(await policy.canSendPersonalChatMessage("u", 50)).toBe(false);
+  },
+);

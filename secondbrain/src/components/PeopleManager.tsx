@@ -271,7 +271,13 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
 
   // Función para determinar si un valor es del nuevo formato con fechas
   const isNewFormat = (value: unknown): value is PersonDetailCategory => {
-    return typeof value === "object" && value !== null && "entries" in value;
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      "entries" in value &&
+      Array.isArray(value.entries)
+    );
   };
 
   // Función para ordenar entradas por fecha (más recientes primero)

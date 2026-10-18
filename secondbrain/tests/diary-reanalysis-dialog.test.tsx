@@ -116,3 +116,129 @@ it("revoked administrator stops the next entry and returns control to the access
   expect(mock.denied).toHaveBeenCalledOnce();
   expect(mock.fetch).toHaveBeenCalledTimes(2);
 });
+
+it("retries status loading explicitly after a failed read", async () => {
+  mock.fetch
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(json({ eligible: 2, peoplePending: 1, job: null }));
+  view();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "No se pudo cargar el estado",
+  );
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Reintentar carga" }));
+  expect(
+    await screen.findByRole("button", { name: "Analizar todas las entradas" }),
+  ).toBeEnabled();
+  expect(mock.fetch).toHaveBeenCalledTimes(2);
+});
+it.each(["busy", "failed"])(
+  "stops processing on %s without launching another provider call",
+  async (reason) => {
+    mock.fetch
+      .mockResolvedValueOnce(json({ eligible: 2, peoplePending: 1, job }))
+      .mockResolvedValueOnce(
+        json({
+          busy: reason === "busy",
+          job: {
+            ...job,
+            failed: reason === "failed" ? 1 : 0,
+            pending: reason === "failed" ? 1 : 2,
+            issues:
+              reason === "failed"
+                ? [{ date: "2026-10-01", code: "provider" }]
+                : [],
+          },
+        }),
+      );
+    view();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Reanudar" }));
+    expect(
+      await screen.findByText(
+        reason === "busy"
+          ? /Hay una entrada en curso/
+          : /Se ha detenido ante un error/,
+      ),
+    ).toBeVisible();
+    expect(mock.fetch).toHaveBeenCalledTimes(2);
+    expect(mock.updated).toHaveBeenCalledTimes(1);
+  },
+);
+it.each([true, false])(
+  "cancels pending work safely (success %s)",
+  async (success) => {
+    mock.fetch.mockResolvedValueOnce(
+      json({ eligible: 2, peoplePending: 1, job }),
+    );
+    if (success)
+      mock.fetch.mockResolvedValueOnce(
+        json({ job: { ...job, status: "canceled" } }),
+      );
+    else mock.fetch.mockRejectedValueOnce(new Error("offline"));
+    view();
+    await userEvent
+      .setup()
+      .click(
+        await screen.findByRole("button", { name: "Cancelar pendientes" }),
+      );
+    if (success) {
+      expect(await screen.findByText("Proceso cancelado")).toBeVisible();
+      expect(mock.updated).toHaveBeenCalledTimes(1);
+    } else {
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "No se pudo cancelar",
+      );
+      expect(mock.updated).not.toHaveBeenCalled();
+    }
+    expect(JSON.parse(mock.fetch.mock.calls[1][1].body)).toEqual({
+      action: "cancel",
+      jobId: job.id,
+    });
+  },
+);
+it("pauses after the current entry finishes and never starts the next one", async () => {
+  let finish!: (response: Response) => void;
+  mock.fetch
+    .mockResolvedValueOnce(json({ eligible: 2, peoplePending: 1, job }))
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+  view();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Reanudar" }));
+  await user.click(await screen.findByRole("button", { name: "Pausar" }));
+  expect(screen.getByText(/Pausa solicitada/)).toBeVisible();
+  await act(async () => finish(json({ job: { ...job, done: 1, pending: 1 } })));
+  expect(mock.fetch).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Reanudar" })).toBeEnabled();
+});
+it("retries failed entries without starting a new job", async () => {
+  mock.fetch
+    .mockResolvedValueOnce(
+      json({
+        eligible: 2,
+        job: { ...job, status: "completed", failed: 1, pending: 0, done: 1 },
+      }),
+    )
+    .mockResolvedValueOnce(
+      json({
+        job: { ...job, status: "completed", failed: 0, pending: 0, done: 2 },
+      }),
+    );
+  view();
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "Reintentar fallidas" }));
+  await waitFor(() => expect(mock.updated).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(mock.fetch.mock.calls[1][1].body)).toEqual({
+    action: "retry",
+    jobId: job.id,
+  });
+  expect(mock.fetch).toHaveBeenCalledTimes(2);
+});

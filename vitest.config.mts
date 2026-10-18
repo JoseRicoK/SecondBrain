@@ -39,10 +39,10 @@ export default defineConfig({
         "**/twitter-image.tsx",
       ],
       thresholds: {
-        statements: 40,
-        lines: 40,
-        branches: 35,
-        functions: 35,
+        statements: 85,
+        lines: 90,
+        branches: 80,
+        functions: 85,
         "secondbrain/src/lib/supabase-operations.ts": {
           lines: 90,
           functions: 90,

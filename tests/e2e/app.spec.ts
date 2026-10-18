@@ -1568,3 +1568,22 @@ test("person editor separates profile data and dated memories", async ({
     "Profesora",
   );
 });
+
+test("complimentary PRO is visible across diary, settings and plans", async ({ page, backend }, testInfo) => {
+  backend.complimentaryPro = true;
+  backend.tables.subscriptions[0].plan = "free";
+  backend.tables.subscriptions[0].status = "inactive";
+  await signIn(page);
+  await page.goto("/");
+  await expect(page.getByLabel("Acceso PRO de cortesía")).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.screenshot({ path: `output/complimentary-pro-diary-${testInfo.project.name}.png` });
+  await page.goto("/?settings=true");
+  await expect(page.getByText("Activo · acceso de cortesía")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancelar", exact: true })).toHaveCount(0);
+  await page.goto("/subscription");
+  await expect(page.getByLabel("Acceso PRO de cortesía")).toBeVisible();
+  await expect(page.getByText("Tu acceso PRO de cortesía ya está activo", { exact: false })).toBeVisible();
+  await noHorizontalOverflow(page);
+  await page.screenshot({ path: `output/complimentary-pro-plans-${testInfo.project.name}.png` });
+});

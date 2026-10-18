@@ -45,6 +45,7 @@ export async function signIn(page: Page) {
 }
 export type Backend = {
   tables: Record<string, any[]>;
+  complimentaryPro?: boolean;
   calls: { path: string; method: string; body: any }[];
   failSave: boolean;
   aiError: boolean;
@@ -265,10 +266,11 @@ export const test = base.extend<{ backend: Backend }>({
               updatedAt: backend.tables.subscriptions[0].updated_at,
             },
             isFirstLogin: false,
-            currentPlan: backend.tables.subscriptions[0].plan,
+            currentPlan: backend.complimentaryPro ? "pro" : backend.tables.subscriptions[0].plan,
+            complimentaryPro: backend.complimentaryPro === true,
             planLimits:
               PLAN_LIMITS[
-                backend.tables.subscriptions[0].plan as keyof typeof PLAN_LIMITS
+                (backend.complimentaryPro ? "pro" : backend.tables.subscriptions[0].plan) as keyof typeof PLAN_LIMITS
               ],
             monthlyUsage: backend.usage,
             resetAt: new Date(

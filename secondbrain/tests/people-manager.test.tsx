@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import PeopleManager from "@/components/PeopleManager";
@@ -11,7 +17,13 @@ vi.mock("@/lib/supabase-operations", () => ({
   getPersonDetailsWithDates: (person: any) =>
     normalizePersonDetails(person.details),
 }));
-vi.mock("@/components/PersonChat", () => ({ default: () => null }));
+vi.mock("@/components/PersonChat", () => ({
+  default: ({ person, onClose }: any) => (
+    <div role="dialog" aria-label={`Chat ${person.name}`}>
+      <button onClick={onClose}>Cerrar conversación de prueba</button>
+    </div>
+  ),
+}));
 const person = {
   id: "p",
   name: "Ana",
@@ -211,4 +223,80 @@ it("preserves existing custom categories and their dates when saving", async () 
   expect(mock.save.mock.calls[0][0].details.gustos.entries).toEqual([
     { value: "Jazz", date: "2024-02-01" },
   ]);
+});
+
+it("filters modern and legacy person details and clears search without selecting a different identity", async () => {
+  mock.read.mockResolvedValue([
+    person,
+    {
+      ...person,
+      id: "b",
+      name: "Bea",
+      details: {
+        aficiones: ["Jazz", 3],
+        ciudad: "Madrid",
+        recuerdos: { entries: [{ value: "Teatro", date: "2026-01-01" }] },
+      },
+    },
+    { ...person, id: "c", name: "Carla", details: null },
+  ]);
+  render(<PeopleManager userId="u" />);
+  await screen.findByText("Bea", { exact: true });
+  const input = screen.getByPlaceholderText(
+    "Buscar por nombre, relación, rol...",
+  );
+  for (const term of ["Bea", "aficiones", "jazz", "madrid", "teatro"]) {
+    fireEvent.change(input, { target: { value: term } });
+    expect(screen.getByText("Bea", { exact: true })).toBeVisible();
+    expect(
+      screen.queryByText("Carla", { exact: true }),
+    ).not.toBeInTheDocument();
+  }
+  fireEvent.change(input, { target: { value: "inexistente" } });
+  expect(screen.getByText("No se encontraron personas")).toBeVisible();
+  fireEvent.click(screen.getByTitle("Limpiar búsqueda"));
+  expect(screen.getByText("Carla", { exact: true })).toBeVisible();
+  fireEvent.click(screen.getByTitle("Ocultar panel"));
+  expect(
+    screen.queryByPlaceholderText("Buscar por nombre, relación, rol..."),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByTitle("Mostrar panel"));
+  expect(input).toHaveValue("");
+});
+it("chat controls open and close the selected person's conversation without toggling the accordion", async () => {
+  render(<PeopleManager userId="u" initialSelectedName="p" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Chat con Ana" }));
+  expect(screen.getByRole("dialog", { name: "Chat Ana" })).toBeVisible();
+  fireEvent.click(screen.getByText("Cerrar conversación de prueba"));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Editar" })).toBeVisible();
+});
+it("cancels editing without saving and rejects an empty name", async () => {
+  await edit();
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Nombre de la persona" }),
+    { target: { value: "   " } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+  expect(
+    await screen.findByText("El nombre no puede estar vacío."),
+  ).toBeVisible();
+  expect(mock.save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(
+    screen.queryByRole("textbox", { name: "Nombre de la persona" }),
+  ).not.toBeInTheDocument();
+});
+it("reports failed address book loading and ignores errors from stale accounts", async () => {
+  mock.read.mockRejectedValueOnce(new Error("offline"));
+  const view = render(<PeopleManager userId="u" />);
+  expect(
+    await screen.findByText("No se pudieron cargar las personas"),
+  ).toBeVisible();
+  mock.read.mockResolvedValueOnce([person]);
+  view.rerender(<PeopleManager userId="u" refreshTrigger={1} />);
+  expect(await screen.findByText("Ana", { exact: true })).toBeVisible();
+  expect(
+    screen.queryByText("No se pudieron cargar las personas"),
+  ).not.toBeInTheDocument();
 });
