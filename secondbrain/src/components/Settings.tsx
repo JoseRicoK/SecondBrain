@@ -27,6 +27,7 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import SettingsDialog from "./SettingsDialog";
+import ComplimentaryProNotice from "./ComplimentaryProNotice";
 
 interface SettingsProps {
   userId: string;
@@ -37,6 +38,7 @@ const Settings: React.FC<SettingsProps> = () => {
   const {
     userProfile,
     currentPlan,
+    complimentaryPro,
     planLimits,
     monthlyUsage,
     resetAt,
@@ -580,6 +582,7 @@ const Settings: React.FC<SettingsProps> = () => {
                 este mes.
               </p>
             )}
+            <ComplimentaryProNotice active={complimentaryPro} />
             {/* Plan actual - Card destacada */}
             <div className="mb-6">
               <div
@@ -610,13 +613,15 @@ const Settings: React.FC<SettingsProps> = () => {
                             : "text-gray-600"
                       }`}
                     >
-                      {userProfile?.subscription.status === "active"
-                        ? "✅ Activo"
-                        : userProfile?.subscription.status === "past_due"
-                          ? "⚠️ Pago pendiente"
-                          : userProfile?.subscription.status === "canceled"
-                            ? "❌ Cancelado"
-                            : "⏸️ Inactivo"}
+                      {complimentaryPro
+                        ? "Activo · acceso de cortesía"
+                        : userProfile?.subscription.status === "active"
+                          ? "✅ Activo"
+                          : userProfile?.subscription.status === "past_due"
+                            ? "⚠️ Pago pendiente"
+                            : userProfile?.subscription.status === "canceled"
+                              ? "❌ Cancelado"
+                              : "⏸️ Inactivo"}
                     </p>
                   </div>
                   <span
@@ -800,10 +805,15 @@ const Settings: React.FC<SettingsProps> = () => {
                     className="flex-1 bg-gradient-to-r from-blue-500 to-purple-500 text-white font-semibold py-3 px-6 rounded-xl hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
                   >
                     <FiArrowUp className="w-4 h-4" />
-                    {currentPlan === "pro" ? "Mejorar a Elite" : "Cambiar Plan"}
+                    {complimentaryPro
+                      ? "Ver planes"
+                      : currentPlan === "pro"
+                        ? "Mejorar a Elite"
+                        : "Cambiar Plan"}
                   </button>
 
                   {userProfile?.subscription.status === "active" &&
+                    (!complimentaryPro || Boolean(userProfile.subscription.stripeSubscriptionId)) &&
                     !userProfile.subscription.cancelAtPeriodEnd && (
                       <button
                         onClick={() => setShowCancelModal(true)}
@@ -823,7 +833,7 @@ const Settings: React.FC<SettingsProps> = () => {
             </div>
 
             {/* Información sobre cambio a plan gratuito */}
-            {currentPlan !== "free" && (
+            {currentPlan !== "free" && !complimentaryPro && (
               <div className="mt-4">
                 <details className="bg-gray-50 border border-gray-200 rounded-lg">
                   <summary className="p-3 cursor-pointer text-gray-700 font-medium text-sm hover:bg-gray-100 transition-colors">

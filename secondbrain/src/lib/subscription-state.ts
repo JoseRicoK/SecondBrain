@@ -5,6 +5,7 @@ import type { MonthlyUsage, UserSubscription } from "./subscription-operations";
 import type { PlanLimits, PlanType } from "@/lib/subscription-policy";
 export interface SubscriptionSnapshot {
   currentPlan: PlanType;
+  complimentaryPro?: boolean;
   planLimits: PlanLimits;
   monthlyUsage: MonthlyUsage;
   subscription: UserSubscription;

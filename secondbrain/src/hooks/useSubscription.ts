@@ -55,6 +55,7 @@ export function useSubscription() {
         ? { ...userProfile, subscription: snapshot.subscription }
         : userProfile,
     currentPlan: snapshot?.currentPlan || "free",
+    complimentaryPro: snapshot?.complimentaryPro === true,
     planLimits,
     monthlyUsage: usage,
     needsUpgrade: snapshot?.needsUpgrade || false,

@@ -1,4 +1,6 @@
 "use client";
+import { useSubscription } from "@/hooks/useSubscription";
+import ComplimentaryProNotice from "@/components/ComplimentaryProNotice";
 
 import { useDiaryAnalysis } from "@/hooks/useDiaryAnalysis";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
@@ -661,6 +663,7 @@ export default function Home() {
 
         {/* Área principal */}
         <div className="flex-1 overflow-y-auto">
+          {!showSettings && <DiaryProNotice />}
           {/* Renderizar vista de configuración */}
           {showSettings ? (
             <div className="max-w-7xl mx-auto p-2 sm:p-4 md:p-8">
@@ -1232,4 +1235,10 @@ export default function Home() {
       </>
     </main>
   );
+}
+
+function DiaryProNotice() {
+  const { complimentaryPro } = useSubscription();
+  if (!complimentaryPro) return null;
+  return <div className="px-3 pt-3 sm:px-6"><ComplimentaryProNotice active /></div>;
 }

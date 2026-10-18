@@ -1,3 +1,4 @@
+import { getEffectiveAccess } from "@/lib/complimentary-pro";
 import { getUserProfile } from "@/lib/subscription-operations";
 
 import {
@@ -22,18 +23,8 @@ export async function canUseFeature(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, solo puede usar características gratuitas
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      const freeLimits = PLAN_LIMITS.free;
-      return freeLimits[feature] as boolean;
-    }
-
-    const limits = PLAN_LIMITS[plan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
     return limits[feature] as boolean;
   } catch (error) {
     console.error("❌ [Subscription] Error verificando característica:", error);
@@ -50,18 +41,8 @@ export async function canCreateTranscription(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, aplicar límites gratuitos
-    let activePlan = plan;
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      activePlan = "free";
-    }
-
-    const limits = PLAN_LIMITS[activePlan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
 
     // -1 significa ilimitado
     if (limits.maxTranscriptions === -1) return true;
@@ -85,18 +66,8 @@ export async function canManageMorePeople(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, aplicar límites gratuitos
-    let activePlan = plan;
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      activePlan = "free";
-    }
-
-    const limits = PLAN_LIMITS[activePlan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
 
     // -1 significa ilimitado
     if (limits.maxPeopleManagement === -1) return true;
@@ -117,17 +88,7 @@ export async function getEffectivePlan(uid: string): Promise<PlanType> {
     const profile = await getUserProfile(uid);
     if (!profile) return "free";
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, se considera gratuito
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      return "free";
-    }
-
-    return plan;
+    return (await getEffectiveAccess(profile.subscription)).currentPlan;
   } catch (error) {
     console.error("❌ [Subscription] Error obteniendo plan efectivo:", error);
     return "free";
@@ -140,15 +101,8 @@ export async function needsSubscriptionUpgrade(uid: string): Promise<boolean> {
     const profile = await getUserProfile(uid);
     if (!profile) return true;
 
-    const { plan, status } = profile.subscription;
-
-    // Si es plan gratuito, siempre puede necesitar upgrade
-    if (plan === "free") return false; // No "necesita" upgrade, pero puede hacerlo
-
-    // Si tiene un plan de pago pero no está activo, necesita reactivar
-    return (
-      status !== "active" || isExpired(profile.subscription.currentPeriodEnd)
-    );
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    return profile.subscription.plan !== "free" && currentPlan === "free";
   } catch (error) {
     console.error(
       "❌ [Subscription] Error verificando necesidad de upgrade:",
@@ -167,18 +121,8 @@ export async function canSendPersonalChatMessage(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, aplicar límites gratuitos
-    let activePlan = plan;
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      activePlan = "free";
-    }
-
-    const limits = PLAN_LIMITS[activePlan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
 
     // -1 significa ilimitado
     if (limits.personalChatMessages === -1) return true;
@@ -202,18 +146,8 @@ export async function canSendPersonChatMessage(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, aplicar límites gratuitos
-    let activePlan = plan;
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      activePlan = "free";
-    }
-
-    const limits = PLAN_LIMITS[activePlan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
 
     // -1 significa ilimitado
     if (limits.personChatMessages === -1) return true;
@@ -237,18 +171,8 @@ export async function canAccessStatistics(
     const profile = await getUserProfile(uid);
     if (!profile) return false;
 
-    const { plan, status } = profile.subscription;
-
-    // Si el plan no es gratuito pero no está activo, aplicar límites gratuitos
-    let activePlan = plan;
-    if (
-      plan !== "free" &&
-      (status !== "active" || isExpired(profile.subscription.currentPeriodEnd))
-    ) {
-      activePlan = "free";
-    }
-
-    const limits = PLAN_LIMITS[activePlan];
+    const { currentPlan } = await getEffectiveAccess(profile.subscription);
+    const limits = PLAN_LIMITS[currentPlan];
 
     // -1 significa ilimitado
     if (limits.statisticsAccess === -1) return true;

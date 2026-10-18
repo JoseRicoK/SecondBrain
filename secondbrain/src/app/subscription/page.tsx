@@ -24,6 +24,7 @@ import BillingPortalButton from "@/components/BillingPortalButton";
 import CheckoutForm from "@/components/CheckoutForm";
 import Link from "next/link";
 import styles from "./subscription.module.css";
+import ComplimentaryProNotice from "@/components/ComplimentaryProNotice";
 import { PLAN_LIMITS } from "@/lib/subscription-policy";
 
 interface PlanData {
@@ -74,7 +75,11 @@ function SubscriptionContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading } = useSupabaseAuthContext();
-  const { currentPlan: userCurrentPlan, userProfile } = useSubscription();
+  const {
+    currentPlan: userCurrentPlan,
+    userProfile,
+    complimentaryPro,
+  } = useSubscription();
   const [selectedPlan, setSelectedPlan] = useState<
     keyof typeof basePlans | "free"
   >("pro");
@@ -301,7 +306,9 @@ function SubscriptionContent() {
     }
   };
   const activePaid =
-    userCurrentPlan !== "free" && userProfile?.subscription.status === "active";
+    userCurrentPlan !== "free" &&
+    userProfile?.subscription.status === "active" &&
+    (!complimentaryPro || Boolean(userProfile?.subscription.stripeSubscriptionId));
   const samePaidPlan = activePaid && selectedPlan === userCurrentPlan;
   const hasBillingAccount = Boolean(userProfile?.subscription.stripeCustomerId);
 
@@ -321,6 +328,7 @@ function SubscriptionContent() {
           </Link>
         </nav>
 
+        <ComplimentaryProNotice active={complimentaryPro} />
         <header className={styles.header}>
           <span className={styles.eyebrow}>A TU RITMO</span>
           <h1>
@@ -463,9 +471,11 @@ function SubscriptionContent() {
                 ? activePaid
                   ? `Conservarás tu plan actual hasta ${userProfile?.subscription.currentPeriodEnd ? new Date(userProfile?.subscription.currentPeriodEnd).toLocaleDateString("es-ES") : "el final del período facturado"}. Después pasarás al plan gratuito.`
                   : "Escribe, guarda tus recuerdos y empieza a conversar a tu ritmo."
-                : samePaidPlan
-                  ? "Tu suscripción está activa. Puedes volver a tu diario o gestionar tu plan."
-                  : "Las cuotas con personas se comparten entre todos esos chats. El consumo se renueva el día 1 de cada mes, a las 00:00 UTC."}
+                : complimentaryPro && selectedPlan === "pro"
+                  ? "Tu acceso PRO de cortesía ya está activo, sin coste y sin fecha de finalización definida."
+                  : samePaidPlan
+                    ? "Tu suscripción está activa. Puedes volver a tu diario o gestionar tu plan."
+                    : "Las cuotas con personas se comparten entre todos esos chats. El consumo se renueva el día 1 de cada mes, a las 00:00 UTC."}
             </p>
           </div>
           <div className={styles.actionControls}>
@@ -495,7 +505,7 @@ function SubscriptionContent() {
                   Comenzar con Gratuito <FaArrowRight aria-hidden="true" />
                 </button>
               )
-            ) : samePaidPlan ? (
+            ) : samePaidPlan || (complimentaryPro && selectedPlan === "pro") ? (
               <>
                 <Link href="/" className={styles.primaryButton}>
                   Volver a mi diario <FaArrowRight aria-hidden="true" />

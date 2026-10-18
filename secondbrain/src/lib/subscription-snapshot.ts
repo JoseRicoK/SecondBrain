@@ -1,20 +1,14 @@
+import { getEffectiveAccess } from "./complimentary-pro";
 import { getDatabaseClient } from "./supabase";
 import { getUserMonthlyUsage, getUserProfile } from "./subscription-operations";
-import {
-  PLAN_LIMITS,
-  isExpired,
-  type PlanType,
-} from "@/lib/subscription-policy";
+import { PLAN_LIMITS } from "@/lib/subscription-policy";
 
 export async function getSubscriptionSnapshot(uid: string) {
   const profile = await getUserProfile(uid);
   if (!profile) throw new Error("Profile not found");
   const subscription = profile.subscription;
-  const currentPlan: PlanType =
-    subscription.status === "active" &&
-    !isExpired(subscription.currentPeriodEnd)
-      ? subscription.plan
-      : "free";
+  const { currentPlan, complimentaryPro } =
+    await getEffectiveAccess(subscription);
   const [{ data: catalog, error }, monthlyUsage] = await Promise.all([
     getDatabaseClient()
       .from("subscription_plans")
@@ -37,6 +31,7 @@ export async function getSubscriptionSnapshot(uid: string) {
     subscription,
     isFirstLogin: profile.isFirstLogin,
     currentPlan,
+    complimentaryPro,
     planLimits,
     monthlyUsage,
     resetAt,
