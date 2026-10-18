@@ -349,9 +349,14 @@ export async function signInUser(
 }
 
 export async function signInWithGoogle(): Promise<AuthUser | null> {
+  const redirect = new URL("/", window.location.origin);
+  // Keep only this supported app destination, never a client-provided return URL.
+  if (new URLSearchParams(window.location.search).get("stories") === "true") {
+    redirect.searchParams.set("stories", "true");
+  }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${window.location.origin}/` },
+    options: { redirectTo: redirect.href },
   });
   if (error) throw error;
   return null;

@@ -574,3 +574,30 @@ it("guards server diary writes against concurrent story updates", async () => {
   ).rejects.toMatchObject({ code: "DIARY_CONFLICT" });
   expect(db.calls[0].steps).toContainEqual(["eq", "updated_at", version]);
 });
+it("keeps the stories view on the current origin after Google login and ignores arbitrary return URLs", async () => {
+  const original = window.location.href;
+  try {
+    window.history.replaceState(
+      {},
+      "",
+      "/?stories=true&redirectTo=https%3A%2F%2Fother.example%2F&next=https%3A%2F%2Fother.example",
+    );
+    await ops.signInWithGoogle();
+    expect(auth.signInWithOAuth).toHaveBeenLastCalledWith({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/?stories=true" },
+    });
+    window.history.replaceState(
+      {},
+      "",
+      "/login?stories=false&next=https%3A%2F%2Fother.example",
+    );
+    await ops.signInWithGoogle();
+    expect(auth.signInWithOAuth).toHaveBeenLastCalledWith({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/" },
+    });
+  } finally {
+    window.history.replaceState({}, "", original);
+  }
+});
