@@ -121,7 +121,7 @@ function entry(data: Record<string, unknown>): DiaryEntry {
     content: String(data.content || ""),
     user_id: String(data.user_id),
     created_at: iso(data.created_at as string),
-    updated_at: iso(data.updated_at as string),
+    updated_at: typeof data.updated_at === "string" ? data.updated_at : iso(data.updated_at as string),
     mentioned_people: (data.mentioned_people as string[]) || [],
   } as DiaryEntry;
 }
@@ -177,13 +177,14 @@ export async function getEntryByIdForUser(
 }
 
 export async function saveEntry(
-  value: Partial<DiaryEntry>,
+  value: Partial<DiaryEntry> & { base_content?: string },
 ): Promise<DiaryEntry | null> {
   if (typeof window !== "undefined") {
     const { authenticatedFetch } = await import("./authenticated-fetch");
     const response = await authenticatedFetch("/api/diary", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value),
     });
+    if (response.status === 409) throw Object.assign(new Error('La entrada ha cambiado en otra ventana. Tu borrador se conserva; copia tus cambios antes de actualizar.'), { code: 'DIARY_CONFLICT' });
     if (!response.ok) return null;
     return (await response.json()).entry as DiaryEntry;
   }
@@ -197,13 +198,10 @@ export async function saveEntry(
       ? { mentioned_person_ids: value.mentioned_person_ids }
       : {}),
   };
-  const result = value.id
-    ? await database
-        .from("diary_entries")
-        .update(payload)
-        .eq("id", value.id)
-        .select()
-        .single()
+  let update = value.id ? database.from("diary_entries").update(payload).eq("id", value.id) : null;
+  if (update && value.updated_at) update = update.eq("updated_at", value.updated_at);
+  const result = update
+    ? await update.select().single()
     : await database
         .from("diary_entries")
         .insert({
@@ -215,6 +213,7 @@ export async function saveEntry(
         .select()
         .single();
   if (result.error) {
+    if (value.id && value.updated_at && result.error.code === 'PGRST116') throw Object.assign(new Error('Diary version conflict'), { code: 'DIARY_CONFLICT' });
     console.error("Error al guardar entrada:", result.error);
     return null;
   }

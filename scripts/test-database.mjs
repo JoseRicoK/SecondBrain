@@ -96,7 +96,9 @@ try {
       "secondbrain/supabase/migrations/20261006141022_diary_analysis_ambiguity_name.sql",
       "utf8",
     ) +
+    readFileSync("secondbrain/supabase/migrations/20261018100333_diary_story_followups.sql", "utf8") +
     "begin;\n" +
+    readFileSync("tests/database/stories.sql", "utf8") +
     readFileSync("tests/database/automatic-analysis.sql", "utf8") +
     readFileSync("tests/database/security.sql", "utf8") +
     readFileSync("tests/database/billing.sql", "utf8") +
@@ -104,7 +106,12 @@ try {
     readFileSync("tests/database/person-identities.sql", "utf8") +
     readFileSync("tests/database/dashboard.sql", "utf8") +
     readFileSync("tests/database/emotions.sql", "utf8") +
-    readFileSync("tests/database/reanalysis.sql", "utf8");
+    readFileSync("tests/database/reanalysis.sql", "utf8") +
+    readFileSync(
+      "secondbrain/supabase/migrations/20261017111405_complimentary_pro_access.sql",
+      "utf8",
+    ) +
+    readFileSync("tests/database/complimentary-pro.sql", "utf8");
   process.stdout.write(
     docker(
       [

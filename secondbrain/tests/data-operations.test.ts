@@ -560,3 +560,17 @@ it("people lookup failures are explicit, not an empty address book", async () =>
   db.reply(null, new Error("offline"));
   await expect(ops.getPeopleByUserId("u")).rejects.toThrow("offline");
 });
+it("retains the exact PostgreSQL version when reading a diary entry", async () => {
+  const version = "2026-10-18T12:00:00.123456+00:00";
+  db.reply({ ...row, updated_at: version });
+  expect((await ops.getEntryByDate(row.date, "u"))?.updated_at).toBe(version);
+});
+it("guards server diary writes against concurrent story updates", async () => {
+  vi.stubGlobal("window", undefined);
+  const version = "2026-10-18T12:00:00.123456+00:00";
+  db.reply(null, { code: "PGRST116", message: "No rows" });
+  await expect(
+    ops.saveEntry({ ...row, updated_at: version, content: "Old draft" }),
+  ).rejects.toMatchObject({ code: "DIARY_CONFLICT" });
+  expect(db.calls[0].steps).toContainEqual(["eq", "updated_at", version]);
+});

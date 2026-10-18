@@ -1,0 +1,23 @@
+begin;
+insert into auth.users(id) values ('88888888-8888-4888-8888-888888888888');
+insert into public.profiles(uid,email) values ('88888888-8888-4888-8888-888888888888','courtesy@test.invalid');
+set local role authenticated;
+select test.raises($$select complimentary_pro_enabled()$$,'42501','browser cannot execute courtesy switch');
+reset role;
+set local role service_role;
+select test.ok(complimentary_pro_enabled(),'courtesy access has no scheduled expiry');
+select test.ok((select plan='free' and status='inactive' from subscriptions where user_id='88888888-8888-4888-8888-888888888888'),'new profiles retain real billing state');
+select test.ok((reserve_usage('88888888-8888-4888-8888-888888888888','personalChatMessages')->>'limit')::int=50,'new free users receive PRO personal quota');
+select test.ok((reserve_usage('88888888-8888-4888-8888-888888888888','personChatMessages')->>'limit')::int=150,'new free users receive shared PRO people quota');
+select test.ok((reserve_usage('88888888-8888-4888-8888-888888888888','statisticsAccess')->>'allowed')::boolean,'new free users can generate reports');
+update subscriptions set plan='elite',status='active' where user_id='88888888-8888-4888-8888-888888888888';
+select test.ok((reserve_usage('88888888-8888-4888-8888-888888888888','personalChatMessages')->>'limit')::int=100,'active Elite is not downgraded');
+reset role;
+create or replace function public.complimentary_pro_enabled() returns boolean language sql stable security invoker set search_path='' as $$select false$$;
+set local role service_role;
+update subscriptions set plan='free',status='inactive' where user_id='88888888-8888-4888-8888-888888888888';
+select test.ok((reserve_usage('88888888-8888-4888-8888-888888888888','personalChatMessages')->>'limit')::int=10,'disabling courtesy restores actual plan quotas');
+select test.ok((select reserved=3 from usage_counters where user_id='88888888-8888-4888-8888-888888888888' and feature='personalChatMessages'),'switching access preserves consumption');
+rollback;
+-- Existing concurrency suite verifies normal free limits independently of the launch offer.
+create or replace function public.complimentary_pro_enabled() returns boolean language sql stable security invoker set search_path='' as $$select false$$;

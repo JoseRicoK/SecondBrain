@@ -5,6 +5,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import Home from '@/app/page';
 
 const mock = vi.hoisted(() => ({ transcribe: vi.fn(), save: vi.fn(), fetch: vi.fn(), stop: vi.fn(), revoke: vi.fn(), date: '2026-10-01' }));
+vi.mock("@/hooks/useDiaryStories", () => ({ useDiaryStories: () => ({ active: [], counts: { active: 0, closed: 0 }, loading: false, error: null, dismissedDate: null, refresh: vi.fn(), dismiss: vi.fn() }), storyRequest: vi.fn() }));
+vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => ({ complimentaryPro: false }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { uid: 'u' }, loading: false }) }));
 vi.mock('@/lib/store', () => ({ useDiaryStore: () => ({
   currentDate: mock.date, currentEntry: null, isLoading: false, error: null,

@@ -9,6 +9,8 @@ import { RECORDING_OPTIONS, RECORDING_LIMIT_NOTICE, recordingTime, startLimitedR
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import Sidebar from "@/components/Sidebar";
+import StoriesWorkspace, { StoryDiaryPrompt } from "@/components/stories/StoriesWorkspace";
+import { useDiaryStories } from "@/hooks/useDiaryStories";
 import PersonalChat from "@/components/PersonalChat";
 import Auth from "@/components/Auth";
 import Loading from "@/components/Loading";
@@ -19,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDiaryStore } from "@/lib/store";
 import {
   FiMenu,
+  FiGitBranch,
   FiEdit2,
   FiSave,
   FiX,
@@ -51,6 +54,13 @@ export default function Home() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showStatistics, setShowStatistics] = useState(false);
+  const [showStories, setShowStories] = useState(false);
+  const [storySource, setStorySource] = useState<import("@/lib/supabase-operations").DiaryEntry | null>(null);
+  const [storyCreateSequence, setStoryCreateSequence] = useState(0);
+  const stories = useDiaryStories(user?.uid);
+  useEffect(() => {
+    if (user?.uid && new URLSearchParams(window.location.search).get("stories") === "true") setShowStories(true);
+  }, [user?.uid]);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isChatMinimized, setIsChatMinimized] = useState(false);
 
@@ -612,6 +622,7 @@ export default function Home() {
             onClose={() => setIsSidebarOpen(false)}
             onSettingsClick={() => {
               setShowSettings(true);
+              setShowStories(false);
               setShowStatistics(false);
               // Auto-cerrar sidebar en móvil al abrir configuración
               setIsSidebarOpen(false);
@@ -624,11 +635,16 @@ export default function Home() {
             }}
             onStatisticsClick={() => {
               setShowStatistics(true);
+              setShowStories(false);
               setShowSettings(false);
               // Auto-cerrar sidebar en móvil al abrir estadísticas
               setIsSidebarOpen(false);
             }}
+            onStoriesClick={() => { setShowStories(true); setShowSettings(false); setShowStatistics(false); setIsSidebarOpen(false); }}
+            isStoriesOpen={showStories}
+            activeStoryCount={stories.error || stories.loading ? undefined : stories.counts.active}
             onDateChange={() => {
+              setShowStories(false);
               setShowSettings(false);
               setShowStatistics(false);
               // Auto-cerrar sidebar en móvil al seleccionar fecha
@@ -659,13 +675,21 @@ export default function Home() {
             />
             <span className="font-bold text-slate-800">LumaDiary</span>
           </div>
+          <button type="button" aria-label="Abrir Mis historias" aria-pressed={showStories} onClick={() => { setShowStories(true); setShowSettings(false); setShowStatistics(false); }} className="ml-auto rounded-lg p-2 text-purple-700"><FiGitBranch size={20}/></button>
         </header>
 
         {/* Área principal */}
         <div className="flex-1 overflow-y-auto">
           {!showSettings && <DiaryProNotice />}
+          <div hidden={!showStories}>
+            <StoriesWorkspace key={user.uid} userId={user.uid} visible={showStories} controller={stories}
+              createSource={storySource} createSequence={storyCreateSequence}
+              diaryHasDraft={Boolean(storeIsEditing && content !== (currentEntry?.content || ""))}
+              onOpenEntry={(date) => { useDiaryStore.getState().setCurrentDate(date, true); setShowStories(false); }}
+              onMomentSaved={(date) => { if (date === currentDate && (!storeIsEditing || content === (currentEntry?.content || ""))) void fetchCurrentEntry(user.uid); }} />
+          </div>
           {/* Renderizar vista de configuración */}
-          {showSettings ? (
+          {showStories ? null : showSettings ? (
             <div className="max-w-7xl mx-auto p-2 sm:p-4 md:p-8">
               <div className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl border border-white/20 overflow-hidden">
                 <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200/60 p-3 sm:p-6 bg-gradient-to-r from-indigo-50 to-purple-50 sticky top-0 z-10">
@@ -1016,6 +1040,7 @@ export default function Home() {
                       </div>
                     )}
 
+                    {!storeIsEditing && currentEntry && <StoryDiaryPrompt controller={stories} entry={currentEntry} onCreate={() => { setStorySource(currentEntry); setStoryCreateSequence(value => value + 1); setShowStories(true); }} />}
                     {/* Editor/Visualizador de contenido mejorado */}
                     <div className="px-4 pt-2 pb-4 min-h-[600px]">
                       {storeIsEditing ? (
@@ -1183,7 +1208,7 @@ export default function Home() {
       {/* Botones flotantes */}
       <>
         {/* Botón flotante de personas para escritorio - solo visible cuando el panel está cerrado */}
-        {!showPeoplePanel && isDesktop && (
+        {!showStories && !showPeoplePanel && isDesktop && (
           <button
             onClick={() => setShowPeoplePanel(true)}
             className="fixed top-1/2 right-0 transform -translate-y-1/2 w-14 h-32 flex flex-col items-center justify-center transition-all duration-300 shadow-[0_0_12px_3px_rgba(121,78,184,0.48),0_0_32px_8px_rgba(139,106,193,0.35)] border border-r-0 border-white/20 z-40 group bg-[#8873b8] text-white hover:bg-[#7862aa] translate-x-2 hover:translate-x-0 rounded-l-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2"
@@ -1206,7 +1231,7 @@ export default function Home() {
         )}
 
         {/* Botón flotante de personas para móvil y tablet - abajo a la derecha - solo cuando sidebar está cerrado */}
-        {!showPeoplePanel && !isDesktop && !isSidebarOpen && !showSettings && (
+        {!showStories && !showPeoplePanel && !isDesktop && !isSidebarOpen && !showSettings && (
           <button
             onClick={() => setShowPeoplePanel(true)}
             className={`fixed right-6 w-16 h-16 bg-[#8873b8] hover:bg-[#7862aa] text-white rounded-full border border-white/20 shadow-[0_0_12px_3px_rgba(121,78,184,0.48),0_0_32px_8px_rgba(139,106,193,0.35)] transition-all duration-300 flex items-center justify-center z-40 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 ${

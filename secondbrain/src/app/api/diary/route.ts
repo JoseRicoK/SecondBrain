@@ -20,7 +20,10 @@ export async function POST(request: Request) {
     typeof body.content !== "string" ||
     body.content.length > 500000 ||
     !validDiaryAnalysisDate(body.date) ||
-    (body.id !== undefined && typeof body.id !== "string")
+    (body.id !== undefined && typeof body.id !== "string") ||
+    (body.base_content !== undefined &&
+      (typeof body.base_content !== "string" ||
+        body.base_content.length > 500000))
   )
     return NextResponse.json({ error: "Entrada no válida" }, { status: 400 });
   try {
@@ -47,9 +50,25 @@ export async function POST(request: Request) {
       if (error) throw new Error("Entry lookup unavailable");
       previous = data;
     }
+    // A worker can update only metadata while the writer types. Compare the
+    // original text when supplied, then CAS against the latest server version.
+    if (
+      body.base_content !== undefined
+        ? !previous || body.base_content !== previous.content
+        : body.updated_at !== undefined &&
+          (!previous || body.updated_at !== previous.updated_at)
+    )
+      return NextResponse.json(
+        {
+          error:
+            "La entrada ha cambiado. Tu borrador se conserva; copia tus cambios antes de actualizar.",
+        },
+        { status: 409 },
+      );
     // Browser mention arrays are not allowed to overwrite a completed background analysis.
     const entry = await saveEntry({
       id: previous?.id,
+      ...(previous?.updated_at ? { updated_at: previous.updated_at } : {}),
       date: body.date,
       user_id: user.uid,
       content: body.content,
@@ -73,7 +92,15 @@ export async function POST(request: Request) {
       { entry, analysis: publicAnalysisJob(job) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  } catch {
+  } catch (error) {
+    if ((error as { code?: string })?.code === "DIARY_CONFLICT")
+      return NextResponse.json(
+        {
+          error:
+            "La entrada ha cambiado. Tu borrador se conserva; copia tus cambios antes de actualizar.",
+        },
+        { status: 409 },
+      );
     return NextResponse.json(
       { error: "No se pudo guardar la entrada" },
       { status: 500 },

@@ -112,7 +112,7 @@ export const useDiaryStore = create<DiaryState>((set, get) => {
       const isCurrent = () =>
         revision === request && get().currentDate === currentDate;
       set({ isLoading: true, error: null });
-      const entryData: Partial<DiaryEntry> = {
+      const entryData: Parameters<typeof saveEntry>[0] = {
         date: currentDate,
         content,
         user_id: userId,
@@ -127,15 +127,17 @@ export const useDiaryStore = create<DiaryState>((set, get) => {
         currentEntry.user_id === userId
       ) {
         entryData.id = currentEntry.id;
+        entryData.updated_at = currentEntry.updated_at;
+        entryData.base_content = currentEntry.content;
       }
       try {
         const updatedEntry = await saveEntry(entryData);
         if (!isCurrent()) return;
         if (updatedEntry) set({ currentEntry: updatedEntry, isEditing: false });
         else set({ error: "No se pudo guardar la entrada del diario" });
-      } catch {
+      } catch (error) {
         if (isCurrent())
-          set({ error: "No se pudo guardar la entrada del diario" });
+          set({ error: (error as {code?: string})?.code === 'DIARY_CONFLICT' ? 'La entrada ha cambiado en otra ventana. Tu borrador se conserva; copia tus cambios antes de actualizar.' : "No se pudo guardar la entrada del diario" });
       } finally {
         if (isCurrent()) set({ isLoading: false });
       }

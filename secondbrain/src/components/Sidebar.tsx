@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Calendar, { OnArgs } from 'react-calendar';
 import type { CalendarProps } from 'react-calendar';
 import { format } from 'date-fns';
-import { FiX, FiSettings, FiCalendar, FiChevronLeft, FiChevronRight, FiBookOpen, FiBarChart, FiMessageCircle } from 'react-icons/fi';
+import { FiX, FiSettings, FiCalendar, FiChevronLeft, FiChevronRight, FiBookOpen, FiBarChart, FiMessageCircle, FiGitBranch } from 'react-icons/fi';
 import { es } from 'date-fns/locale';
 import { useDiaryStore } from '@/lib/store';
 import { getEntriesByMonth } from '@/lib/supabase-operations';
@@ -30,10 +30,13 @@ interface SidebarProps {
   onStatisticsClick?: () => void; // Prop para manejar la navegación a estadísticas
   onPersonalChatClick?: () => void;
   isChatOpen?: boolean;
+  onStoriesClick?: () => void;
+  isStoriesOpen?: boolean;
+  activeStoryCount?: number;
   onDateChange?: () => void; // Prop para manejar el cambio de fecha (cerrar configuración)
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ userId, onClose, onSettingsClick, onStatisticsClick, onPersonalChatClick, isChatOpen = false, onDateChange }) => {
+const Sidebar: React.FC<SidebarProps> = ({ userId, onClose, onSettingsClick, onStatisticsClick, onPersonalChatClick, isChatOpen = false, onDateChange, onStoriesClick, isStoriesOpen = false, activeStoryCount }) => {
   // Obtenemos la fecha actual del sistema cada vez que se carga el componente
   const today = new Date();
   const todayString = formatDateToString(today);
@@ -210,6 +213,13 @@ const Sidebar: React.FC<SidebarProps> = ({ userId, onClose, onSettingsClick, onS
           </button>
         </div>
         
+        <div className="mt-3">
+          <button type="button" onClick={onStoriesClick} aria-pressed={isStoriesOpen}
+            className="w-full bg-white/10 hover:bg-purple-500/20 text-white rounded-xl py-3 px-4 flex items-center justify-center gap-2 border border-purple-300/20">
+            <FiGitBranch/><span className="font-medium">Mis historias</span>
+            {activeStoryCount !== undefined && <span className="rounded bg-purple-300/20 px-2 text-xs">{activeStoryCount}</span>}
+          </button>
+        </div>
         {/* Botón de Estadísticas */}
         <div className="mt-3">
           <button

@@ -18,6 +18,8 @@ const mock = vi.hoisted(() => ({
     mentioned_people: ["Ana", "Otra"],
   },
 }));
+vi.mock("@/hooks/useDiaryStories", () => ({ useDiaryStories: () => ({ active: [], counts: { active: 0, closed: 0 }, loading: false, error: null, dismissedDate: null, refresh: vi.fn(), dismiss: vi.fn() }), storyRequest: vi.fn() }));
+vi.mock("@/hooks/useSubscription", () => ({ useSubscription: () => ({ complimentaryPro: false }) }));
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({
     user: { uid: mock.owner, getIdToken: async () => "test-token" },

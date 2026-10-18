@@ -174,3 +174,20 @@ it("refreshes transcription only when an entry is selected", async () => {
   await store.getState().fetchTranscriptions();
   expect(store.getState().error).toContain("transcripciones");
 });
+it("keeps the saved entry and draft editing state when a concurrent story reply changes the diary", async () => {
+  const version = "2026-10-18T12:00:00.123456+00:00";
+  store.setState({
+    currentEntry: { ...entry, updated_at: version },
+    isEditing: true,
+  });
+  vi.mocked(saveEntry).mockRejectedValueOnce(
+    Object.assign(new Error("Conflict"), { code: "DIARY_CONFLICT" }),
+  );
+  await store.getState().saveCurrentEntry("Unsaved changes", "u");
+  expect(saveEntry).toHaveBeenCalledWith(
+    expect.objectContaining({ updated_at: version }),
+  );
+  expect(store.getState().isEditing).toBe(true);
+  expect(store.getState().currentEntry?.content).toBe("Original");
+  expect(store.getState().error).toContain("borrador se conserva");
+});
