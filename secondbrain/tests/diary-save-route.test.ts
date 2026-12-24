@@ -27,13 +27,23 @@ vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   after: m.after,
 }));
-import { POST } from "@/app/api/diary/route";
+import { GET, POST } from "@/app/api/diary/route";
 const body = { user_id: "owner", date: "2026-10-16", content: "Mi día" };
 const request = (data: unknown = body) =>
   new Request("https://test.local/api/diary", {
     method: "POST",
     body: JSON.stringify(data),
   });
+it("exposes the mobile save contract only to authenticated users", async () => {
+  m.auth.mockResolvedValueOnce(null);
+  expect((await GET(new Request("https://test.local/api/diary"))).status).toBe(
+    401,
+  );
+  const response = await GET(new Request("https://test.local/api/diary"));
+  expect(await response.json()).toEqual({ supportsExpectedAbsent: true });
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(m.db.from).not.toHaveBeenCalled();
+});
 beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ uid: "owner" });
@@ -77,6 +87,21 @@ it("handles malformed JSON safely", async () => {
       )
     ).status,
   ).toBe(403);
+});
+it("preserves a new mobile draft when an entry was created on another device", async () => {
+  m.db.maybeSingle.mockResolvedValue({
+    data: { id: "existing", content: "Saved on web", date: body.date },
+    error: null,
+  });
+  const result = await POST(request({ ...body, expected_absent: true }));
+  expect(result.status).toBe(409);
+  expect(m.save).not.toHaveBeenCalled();
+});
+it("accepts expected_absent only as a boolean", async () => {
+  expect(
+    (await POST(request({ ...body, expected_absent: "true" }))).status,
+  ).toBe(400);
+  expect(m.save).not.toHaveBeenCalled();
 });
 it("new saves use authenticated owner and strip untrusted mention arrays", async () => {
   const response = await POST(

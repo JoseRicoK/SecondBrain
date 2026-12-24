@@ -142,7 +142,7 @@ function validatePeople(
   }
   return [...people.values()];
 }
-export async function extractDiaryPeople(
+async function requestDiaryPeople(
   text: string,
   entryDate: string,
   known: Array<Pick<Person, "name" | "details"> & { id?: string }>,
@@ -180,12 +180,46 @@ No extraigas información de ejemplos, contexto previo ni supuestas intenciones.
       },
     },
   });
-  // Validate the entire output before writing any person.
-  const peopleExtracted = validatePeople(
-    parseJSON(completion),
+  return parseJSON(completion);
+}
+export async function extractDiaryPeople(
+  text: string,
+  entryDate: string,
+  known: Array<Pick<Person, "name" | "details"> & { id?: string }>,
+  openai = diaryAnalysisClient(),
+) {
+  return validatePeople(
+    await requestDiaryPeople(text, entryDate, known, openai),
     known as Array<Pick<Person, "id" | "name" | "details">>,
   );
-  return peopleExtracted;
+}
+export async function extractDiaryPeopleWithWarnings(
+  text: string,
+  entryDate: string,
+  known: Array<Pick<Person, "name" | "details"> & { id?: string }>,
+  openai = diaryAnalysisClient(),
+) {
+  const output = await requestDiaryPeople(text, entryDate, known, openai);
+  const list = Array.isArray(output) ? output : output?.people;
+  if (!Array.isArray(list) || list.length > 100)
+    throw new Error("Invalid extracted people");
+  const safe: unknown[] = [];
+  const ambiguousNames: string[] = [];
+  const catalogue = known as Array<Pick<Person, "id" | "name" | "details">>;
+  for (const item of list) {
+    try {
+      validatePeople([item], catalogue);
+      safe.push(item);
+    } catch (error) {
+      if (!(error instanceof AmbiguousPersonError)) throw error;
+      ambiguousNames.push(error.personName || cleanPersonName(item.name));
+    }
+  }
+  // Every retained item is validated again as one batch, preserving deduplication.
+  return {
+    people: validatePeople(safe, catalogue),
+    ambiguousNames: [...new Set(ambiguousNames)],
+  };
 }
 export async function analyzeDiaryMood(
   text: string,

@@ -213,7 +213,7 @@ it.each(["server", "network"])(
   },
 );
 
-it("explains courtesy access without offering to cancel a paid subscription", async () => {
+it("keeps effective PRO without a promotional notice or paid cancellation", async () => {
   m.sub = {
     currentPlan: "pro",
     complimentaryPro: true,
@@ -221,9 +221,9 @@ it("explains courtesy access without offering to cancel a paid subscription", as
   };
   render(<SubscriptionPage />);
   await ready();
-  expect(screen.getByLabelText("Acceso PRO de cortesía")).toBeVisible();
+  expect(screen.queryByLabelText("Acceso PRO de cortesía")).not.toBeInTheDocument();
   expect(
-    screen.getByText(/sin coste y sin fecha de finalización definida/),
+    screen.getByText(/Tu plan PRO está activo/),
   ).toBeVisible();
   select("Gratuito");
   expect(

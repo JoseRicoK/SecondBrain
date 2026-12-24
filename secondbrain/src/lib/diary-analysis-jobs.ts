@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { send } from "@vercel/queue";
 import { getDatabaseClient } from "./supabase";
 import { readAnalysisPeople } from "./diary-reanalysis";
-import { analyzeDiaryMood, extractDiaryPeople } from "./diary-analysis";
+import {
+  analyzeDiaryMood,
+  extractDiaryPeopleWithWarnings,
+} from "./diary-analysis";
 import { AmbiguousPersonError } from "./person-identity";
 import { mergePersonInformation } from "./person-information";
 
@@ -49,6 +52,13 @@ export function publicAnalysisJob(job: AnalysisJob | null) {
           job.status === "failed"
             ? analysisError(job.error_code, job.error_person_name)
             : null,
+        ...(job.status === "done" && job.error_code === "ambiguous"
+          ? {
+              warning:
+                "Emociones y personas identificadas analizadas. " +
+                analysisError("ambiguous", job.error_person_name),
+            }
+          : {}),
       }
     : null;
 }
@@ -97,21 +107,31 @@ export async function processAnalysisJob(jobId: string, generation: string) {
     p_generation: generation,
     p_token: claim.token,
   };
-  const finish = async (values: Record<string, unknown>) => {
-    const { data, error } = await db.rpc("finish_diary_analysis", {
-      ...params,
-      ...values,
-    });
+  const finish = async (
+    values: Record<string, unknown>,
+    partialName?: string,
+  ) => {
+    const { data, error } = await db.rpc(
+      partialName ? "finish_partial_diary_analysis" : "finish_diary_analysis",
+      {
+        ...params,
+        ...values,
+        ...(partialName ? { p_ambiguous_person_name: partialName } : {}),
+      },
+    );
     if (error) throw new Error("Analysis persistence unavailable");
     return data;
   };
   let extracted, mood;
+  let ambiguousNames: string[] = [];
   try {
-    extracted = await extractDiaryPeople(
+    const result = await extractDiaryPeopleWithWarnings(
       claim.text,
       claim.date,
       await readAnalysisPeople(db, claim.userId),
     );
+    extracted = result.people;
+    ambiguousNames = result.ambiguousNames;
     mood = await analyzeDiaryMood(claim.text);
   } catch (error) {
     const result = await finish({
@@ -144,11 +164,14 @@ export async function processAnalysisJob(jobId: string, generation: string) {
         ),
       };
     });
-    const result = await finish({
-      p_mood: mood,
-      p_people: people,
-      p_error: null,
-    });
+    const result = await finish(
+      {
+        p_mood: mood,
+        p_people: people,
+        ...(ambiguousNames.length ? {} : { p_error: null }),
+      },
+      ambiguousNames[0],
+    );
     if (!result?.conflict) return;
   }
   await finish({ p_mood: null, p_people: null, p_error: "conflict" });

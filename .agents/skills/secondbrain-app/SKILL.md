@@ -1,9 +1,11 @@
 ---
 name: secondbrain-app
-description: Develop and debug the private SecondBrain diary app in the secondbrain workspace, including its React screens, components, state, accessibility, and responsive behavior. Use for app UI work; use secondbrain-data-auth for database or identity changes.
+description: Develop and debug the private SecondBrain diary web app and the Expo mobile app, including React screens, components, state, accessibility, and iPhone/Android behavior. Use secondbrain-data-auth for database or identity changes.
 ---
 
 # SecondBrain app
+
+For native iPhone/Android work, use `secondbrain-mobile/` and read [references/mobile-app.md](references/mobile-app.md) before editing. It is an Expo SDK 58 / React Native project alongside the existing web workspaces. Keep the web visual identity while using native controls, safe areas and keyboard handling. Do not import Next.js/server modules into the mobile bundle or describe preview-browser checks as native-device verification.
 
 Work in the `secondbrain/` workspace at the repository root. The app is Next.js 16 App Router, React 19, TypeScript, Tailwind 3, Zustand, Supabase Auth, and Spanish UI. Read [references/app-map.md](references/app-map.md) for the screen and component map when tracing a feature.
 

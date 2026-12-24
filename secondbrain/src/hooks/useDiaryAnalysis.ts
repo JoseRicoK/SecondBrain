@@ -6,6 +6,7 @@ type State = {
   generation: string;
   status: "queued" | "processing" | "done" | "failed" | "skipped";
   error: string | null;
+  warning?: string;
 };
 export function useDiaryAnalysis(
   entry: DiaryEntry | null,

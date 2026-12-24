@@ -9,6 +9,17 @@ import {
   publishAnalysisJob,
 } from "@/lib/diary-analysis-jobs";
 export const maxDuration = 30;
+// A mobile client checks this before a new save. Older deployments must never
+// silently ignore its optimistic concurrency contract.
+export async function GET(request: Request) {
+  const user = await getRequestUser(request);
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json(
+    { supportsExpectedAbsent: true },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
 export async function POST(request: Request) {
   const user = await getRequestUser(request);
   if (!user)
@@ -21,6 +32,8 @@ export async function POST(request: Request) {
     body.content.length > 500000 ||
     !validDiaryAnalysisDate(body.date) ||
     (body.id !== undefined && typeof body.id !== "string") ||
+    (body.expected_absent !== undefined &&
+      typeof body.expected_absent !== "boolean") ||
     (body.base_content !== undefined &&
       (typeof body.base_content !== "string" ||
         body.base_content.length > 500000))
@@ -53,10 +66,11 @@ export async function POST(request: Request) {
     // A worker can update only metadata while the writer types. Compare the
     // original text when supplied, then CAS against the latest server version.
     if (
-      body.base_content !== undefined
+      (body.expected_absent === true && previous) ||
+      (body.base_content !== undefined
         ? !previous || body.base_content !== previous.content
         : body.updated_at !== undefined &&
-          (!previous || body.updated_at !== previous.updated_at)
+          (!previous || body.updated_at !== previous.updated_at))
     )
       return NextResponse.json(
         {

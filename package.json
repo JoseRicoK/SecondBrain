@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "secondbrain",
-    "secondbrain-landing"
+    "secondbrain-landing",
+    "secondbrain-mobile"
   ],
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -23,15 +24,25 @@
     "test:build": "node scripts/build-tests.mjs",
     "test:e2e": "npm run test:build && playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:all": "npm run test:coverage && npm run test:database && npm run test:e2e",
+    "test:all": "npm run test:coverage && npm run mobile:test && npm run test:database && npm run test:e2e",
     "test:report": "playwright show-report",
     "test:database": "node scripts/test-database.mjs",
     "check:billing": "node scripts/check-billing-readiness.mjs",
     "eval:mood": "node scripts/evaluate-mood.mjs",
-    "eval:people": "node scripts/evaluate-person-identity.mjs"
+    "eval:people": "node scripts/evaluate-person-identity.mjs",
+    "mobile": "npm run start --workspace secondbrain-mobile",
+    "mobile:ios": "npm run ios --workspace secondbrain-mobile",
+    "mobile:android": "npm run android --workspace secondbrain-mobile",
+    "mobile:check": "npm run check --workspace secondbrain-mobile",
+    "mobile:setup": "node scripts/setup-mobile-env.mjs",
+    "mobile:test": "npm run test --workspace secondbrain-mobile",
+    "mobile:preview": "npm run preview --workspace secondbrain-mobile",
+    "mobile:test:e2e": "playwright test --config playwright.mobile.config.ts"
   },
   "overrides": {
     "postcss": "8.5.28",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

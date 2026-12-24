@@ -1,5 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { extractDiaryPeople } from "@/lib/diary-analysis";
+import {
+  extractDiaryPeople,
+  extractDiaryPeopleWithWarnings,
+} from "@/lib/diary-analysis";
 import { createPersonMentionResolver } from "@/lib/person-mentions";
 import {
   AmbiguousPersonError,
@@ -134,20 +137,18 @@ it("validates both Teresa identities before saving and retains their separate fa
 });
 
 it("identifies the mention flagged as ambiguous by the provider", async () => {
-  const create = vi
-    .fn()
-    .mockResolvedValue({
-      output_text: JSON.stringify({
-        people: [
-          {
-            id: null,
-            ambiguous: true,
-            name: "Teresa",
-            information: { detalles: [] },
-          },
-        ],
-      }),
-    });
+  const create = vi.fn().mockResolvedValue({
+    output_text: JSON.stringify({
+      people: [
+        {
+          id: null,
+          ambiguous: true,
+          name: "Teresa",
+          information: { detalles: [] },
+        },
+      ],
+    }),
+  });
   await expect(
     extractDiaryPeople("Vi a Teresa", "2026-01-01", [mother, sister], {
       responses: { create },
@@ -164,4 +165,63 @@ it("identifies a conflicting catalogue identity in the ambiguity error", () => {
     return;
   }
   throw new Error("Expected ambiguous identity");
+});
+
+it("automatic analysis keeps reliable identities and reports doubtful mentions without mixing them", async () => {
+  const create = vi.fn().mockResolvedValue({
+    output_text: JSON.stringify({
+      people: [
+        {
+          id: mother.id,
+          name: "Teresa",
+          ambiguous: false,
+          information: { detalles: ["Tomamos café"] },
+        },
+        {
+          id: null,
+          name: "Teresa",
+          ambiguous: true,
+          information: { detalles: ["Dato dudoso"] },
+        },
+        {
+          id: null,
+          name: "Ana",
+          ambiguous: false,
+          information: { relacion: "amiga", detalles: [] },
+        },
+      ],
+    }),
+  });
+  const result = await extractDiaryPeopleWithWarnings(
+    "Entrada ficticia",
+    "2026-01-01",
+    [mother, sister],
+    { responses: { create } } as any,
+  );
+  expect(result.people).toHaveLength(2);
+  expect(result.people[0].id).toBe(mother.id);
+  expect(result.people[0].information.detalles).toEqual(["Tomamos café"]);
+  expect(result.ambiguousNames).toEqual(["Teresa"]);
+  expect(create).toHaveBeenCalledOnce();
+});
+it("partial analysis still rejects malformed or foreign-identity output instead of persisting it", async () => {
+  const create = vi
+    .fn()
+    .mockResolvedValue({
+      output_text: JSON.stringify({
+        people: [
+          {
+            id: "foreign",
+            name: "Teresa",
+            ambiguous: false,
+            information: { detalles: [] },
+          },
+        ],
+      }),
+    });
+  await expect(
+    extractDiaryPeopleWithWarnings("Entrada ficticia", "2026-01-01", [mother], {
+      responses: { create },
+    } as any),
+  ).rejects.toThrow("Invalid person identity");
 });

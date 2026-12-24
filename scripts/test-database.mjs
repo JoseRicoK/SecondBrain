@@ -97,7 +97,9 @@ try {
       "utf8",
     ) +
     readFileSync("secondbrain/supabase/migrations/20261018100333_diary_story_followups.sql", "utf8") +
+    readFileSync("secondbrain/supabase/migrations/20261020164022_partial_diary_analysis.sql", "utf8") +
     "begin;\n" +
+    readFileSync("tests/database/partial-analysis.sql", "utf8") +
     readFileSync("tests/database/stories.sql", "utf8") +
     readFileSync("tests/database/automatic-analysis.sql", "utf8") +
     readFileSync("tests/database/security.sql", "utf8") +

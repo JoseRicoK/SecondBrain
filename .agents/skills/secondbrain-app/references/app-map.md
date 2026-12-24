@@ -1,5 +1,7 @@
 # Private app map
 
+The native client is a separate `secondbrain-mobile/` Expo workspace; see [mobile-app.md](mobile-app.md) for its current scope, API/session rules and verification. The web continues to run in `secondbrain/`.
+
 ## Screens
 
 - `src/app/page.tsx`: signed-in diary workspace; coordinates `Sidebar`, personal chat, settings, statistics, people panel, audio, and the current entry. Auth UI appears when there is no session.
@@ -78,7 +80,7 @@ Person facts use the diary writer’s first-person perspective for references to
 
 `PersonInformationEditor.tsx` is the controlled person edit form: four profile fields are separate from dated memories. Añadir información offers those four fixed fields plus a memory; existing profile fields are disabled in the selector. Every memory has independent text/date/removal, so editing its wording preserves its date. Manual profile changes retain the existing dated history through `mergePersonInformation`. Existing custom categories remain editable with dated entries; no free category prompt and no automatic deletion of legacy data. Keep owner/version checks and draft preservation on save conflicts in PeopleManager.
 
-`ComplimentaryProNotice.tsx` displays the server snapshot's `complimentaryPro` flag in the diary, Settings and `/subscription`: free temporary PRO access for current/new accounts, no defined end date and no paid subscription activation. Settings distinguishes courtesy from billing status and hides cancellation for accounts without an actual Stripe subscription.
+The web and native clients do not show courtesy-PRO banners or promotional courtesy wording. The server snapshot still supplies `complimentaryPro` for effective access and billing safety. Settings and `/subscription` display the effective plan, use neutral active-plan copy, and hide cancellation for accounts without an actual paid subscription. Removing the notice must never revoke server entitlements or create billing records.
 
 ## Story follow-ups
 

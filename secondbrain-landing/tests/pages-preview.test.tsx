@@ -135,3 +135,14 @@ it.each([
     ).toBeGreaterThan(0);
   },
 );
+
+it.each([Privacy, Terms])(
+  "legal pages omit personal tax identifiers and residential addresses",
+  async (Page) => {
+    const { container } = render(await Page());
+    expect(container.textContent).not.toMatch(
+      /\b(?:DNI|NIF)\b|domicilio|\b\d{8}[A-Z]\b/i,
+    );
+    expect(container.textContent).toContain("hello@secondbrainapp.com");
+  },
+);

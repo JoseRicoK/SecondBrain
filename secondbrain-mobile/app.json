@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "LumaDiary",
+    "slug": "lumadiary-mobile",
+    "version": "0.1.0",
+    "scheme": "lumadiary",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lumadiary.mobile",
+      "appleTeamId": "S49K8L3F92",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true,
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/logo.png"
+      }
+    },
+    "android": {
+      "package": "com.lumadiary.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#f5f3ff"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Permite que LumaDiary use el micr\u00f3fono para dictar tus entradas de diario.",
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "usePrecompiledModules": false
+          }
+        }
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication"
+    ]
+  }
+}

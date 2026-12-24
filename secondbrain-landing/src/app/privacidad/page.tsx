@@ -42,8 +42,7 @@ export default function PrivacidadPage() {
                 Responsable del tratamiento
               </h2>
               <p className="text-gray-300">
-                {BUSINESS.name}, NIF {BUSINESS.taxId}, con domicilio en{" "}
-                {BUSINESS.address}. Puedes contactar en {BUSINESS.email} para
+                {BUSINESS.name}. Puedes contactar en {BUSINESS.email} para
                 ejercer tus derechos de acceso, rectificación, supresión,
                 oposición, limitación y portabilidad.
               </p>

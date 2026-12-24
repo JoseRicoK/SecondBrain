@@ -13,7 +13,7 @@ vi.mock("@vercel/queue", () => ({ send: mocks.send }));
 vi.mock("@/lib/supabase", () => ({ getDatabaseClient: mocks.db }));
 vi.mock("@/lib/diary-reanalysis", () => ({ readAnalysisPeople: mocks.people }));
 vi.mock("@/lib/diary-analysis", () => ({
-  extractDiaryPeople: mocks.extract,
+  extractDiaryPeopleWithWarnings: mocks.extract,
   analyzeDiaryMood: mocks.mood,
 }));
 vi.mock("@/lib/api-auth", () => ({ getRequestUser: mocks.auth }));
@@ -51,9 +51,10 @@ beforeEach(() => {
   mocks.people.mockReset().mockResolvedValue([]);
   mocks.extract
     .mockReset()
-    .mockResolvedValue([
-      { id: null, name: "Ana", information: { relacion: "amiga" } },
-    ]);
+    .mockResolvedValue({
+      people: [{ id: null, name: "Ana", information: { relacion: "amiga" } }],
+      ambiguousNames: [],
+    });
   mocks.mood.mockReset().mockResolvedValue({
     happiness: 50,
     tranquility: 20,
@@ -210,4 +211,31 @@ it("names an ambiguous mention only for failed jobs and preserves the legacy fal
       error_person_name: "Teresa",
     })?.error,
   ).toBeNull();
+});
+
+it("persists mood and reliable people atomically with a visible ambiguity warning", async () => {
+  db.reply(claim);
+  db.reply({ done: true, partial: true });
+  mocks.extract.mockResolvedValue({
+    people: [{ id: null, name: "Ana", information: { relacion: "amiga" } }],
+    ambiguousNames: ["Teresa"],
+  });
+  await processAnalysisJob(job.id, job.generation);
+  expect(mocks.mood).toHaveBeenCalledOnce();
+  expect(db.rpc.mock.calls[1]).toEqual([
+    "finish_partial_diary_analysis",
+    expect.objectContaining({
+      p_mood: expect.objectContaining({ happiness: 50 }),
+      p_people: [expect.objectContaining({ name: "Ana" })],
+      p_ambiguous_person_name: "Teresa",
+    }),
+  ]);
+  const state = publicAnalysisJob({
+    ...job,
+    status: "done",
+    error_code: "ambiguous",
+    error_person_name: "Teresa",
+  });
+  expect(state?.error).toBeNull();
+  expect(state?.warning).toContain("Teresa");
 });

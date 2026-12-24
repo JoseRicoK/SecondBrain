@@ -55,9 +55,8 @@ export default function TerminosPage() {
                 Titular del servicio
               </h2>
               <p className="text-gray-300">
-                LumaDiary es un servicio de {BUSINESS.name}, NIF{" "}
-                {BUSINESS.taxId}, con domicilio fiscal en {BUSINESS.address}.
-                Contacto: {BUSINESS.email}.
+                LumaDiary es un servicio de {BUSINESS.name}. Contacto:{" "}
+                {BUSINESS.email}.
               </p>
             </div>
             <div className="glass rounded-2xl p-6 lg:p-8">

@@ -27,7 +27,6 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import SettingsDialog from "./SettingsDialog";
-import ComplimentaryProNotice from "./ComplimentaryProNotice";
 
 interface SettingsProps {
   userId: string;
@@ -582,7 +581,6 @@ const Settings: React.FC<SettingsProps> = () => {
                 este mes.
               </p>
             )}
-            <ComplimentaryProNotice active={complimentaryPro} />
             {/* Plan actual - Card destacada */}
             <div className="mb-6">
               <div
@@ -614,7 +612,7 @@ const Settings: React.FC<SettingsProps> = () => {
                       }`}
                     >
                       {complimentaryPro
-                        ? "Activo · acceso de cortesía"
+                        ? "Activo"
                         : userProfile?.subscription.status === "active"
                           ? "✅ Activo"
                           : userProfile?.subscription.status === "past_due"

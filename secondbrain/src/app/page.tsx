@@ -1,6 +1,4 @@
 "use client";
-import { useSubscription } from "@/hooks/useSubscription";
-import ComplimentaryProNotice from "@/components/ComplimentaryProNotice";
 
 import { useDiaryAnalysis } from "@/hooks/useDiaryAnalysis";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
@@ -680,7 +678,6 @@ export default function Home() {
 
         {/* Área principal */}
         <div className="flex-1 overflow-y-auto">
-          {!showSettings && <DiaryProNotice />}
           <div hidden={!showStories}>
             <StoriesWorkspace key={user.uid} userId={user.uid} visible={showStories} controller={stories}
               createSource={storySource} createSequence={storyCreateSequence}
@@ -1007,7 +1004,7 @@ export default function Home() {
 
                     {!isExtracting && analysis && analysis.status !== "skipped" && (
                       <div role="status" className="mx-4 mb-4 rounded-xl border border-purple-100 bg-purple-50 px-4 py-3 text-sm text-purple-700">
-                        {analysis.status === "done" ? "Análisis actualizado" : analysis.status === "failed" ? analysis.error : "Analizando tu entrada… Puedes seguir escribiendo o cerrar la página."}
+                        {analysis.status === "done" ? (analysis.warning || "Análisis actualizado") : analysis.status === "failed" ? analysis.error : "Analizando tu entrada… Puedes seguir escribiendo o cerrar la página."}
                       </div>
                     )}
 
@@ -1260,10 +1257,4 @@ export default function Home() {
       </>
     </main>
   );
-}
-
-function DiaryProNotice() {
-  const { complimentaryPro } = useSubscription();
-  if (!complimentaryPro) return null;
-  return <div className="px-3 pt-3 sm:px-6"><ComplimentaryProNotice active /></div>;
 }

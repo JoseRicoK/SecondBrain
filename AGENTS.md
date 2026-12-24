@@ -2,7 +2,7 @@
 
 The project guidance lives in `.agents/skills/` and is versioned with the code. Each skill follows the portable Agent Skills `SKILL.md` format. `.claude/skills/` contains relative links to these same folders so Claude Code reads the same content:
 
-- `secondbrain-app`: private diary UI, components, state, and user flows.
+- `secondbrain-app`: private diary UI, components, state, and user flows, including the Expo app in `secondbrain-mobile/`.
 - `secondbrain-data-auth`: Supabase schema, RLS, Auth, ownership, and private routes.
 - `secondbrain-landing`: public site, SEO, pricing copy, and legal pages.
 - `secondbrain-operations`: integrations, environment variables, and release checks.

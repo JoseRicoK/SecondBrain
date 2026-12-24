@@ -24,7 +24,6 @@ import BillingPortalButton from "@/components/BillingPortalButton";
 import CheckoutForm from "@/components/CheckoutForm";
 import Link from "next/link";
 import styles from "./subscription.module.css";
-import ComplimentaryProNotice from "@/components/ComplimentaryProNotice";
 import { PLAN_LIMITS } from "@/lib/subscription-policy";
 
 interface PlanData {
@@ -328,7 +327,6 @@ function SubscriptionContent() {
           </Link>
         </nav>
 
-        <ComplimentaryProNotice active={complimentaryPro} />
         <header className={styles.header}>
           <span className={styles.eyebrow}>A TU RITMO</span>
           <h1>
@@ -472,7 +470,7 @@ function SubscriptionContent() {
                   ? `Conservarás tu plan actual hasta ${userProfile?.subscription.currentPeriodEnd ? new Date(userProfile?.subscription.currentPeriodEnd).toLocaleDateString("es-ES") : "el final del período facturado"}. Después pasarás al plan gratuito.`
                   : "Escribe, guarda tus recuerdos y empieza a conversar a tu ritmo."
                 : complimentaryPro && selectedPlan === "pro"
-                  ? "Tu acceso PRO de cortesía ya está activo, sin coste y sin fecha de finalización definida."
+                  ? "Tu plan PRO está activo. Puedes volver a tu diario cuando quieras."
                   : samePaidPlan
                     ? "Tu suscripción está activa. Puedes volver a tu diario o gestionar tu plan."
                     : "Las cuotas con personas se comparten entre todos esos chats. El consumo se renueva el día 1 de cada mes, a las 00:00 UTC."}
