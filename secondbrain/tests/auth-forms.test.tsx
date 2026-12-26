@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import Auth from "@/components/Auth";
@@ -82,6 +88,58 @@ it("selected plan opens registration, and signup requires verification", async (
   expect(await screen.findByText(/Registro exitoso/)).toBeVisible();
   expect(screen.getByLabelText("Contraseña", { exact: true })).toHaveValue("");
 });
+it.each(["login", "signup"] as const)(
+  "names the password action in %s",
+  async (initialMode) => {
+    render(<Auth initialMode={initialMode} onAuthSuccess={vi.fn()} />);
+    const u = userEvent.setup();
+    const field = screen.getByLabelText("Contraseña", { exact: true });
+    const button = screen.getByRole("button", { name: "Mostrar contraseña" });
+    expect(field).toHaveAttribute("type", "password");
+    await u.click(button);
+    expect(field).toHaveAttribute("type", "text");
+    expect(button).toHaveAccessibleName("Ocultar contraseña");
+    await u.click(button);
+    expect(field).toHaveAttribute("type", "password");
+    expect(button).toHaveAccessibleName("Mostrar contraseña");
+  },
+);
+
+it("clears recovery errors and confirmations on manual mode changes", async () => {
+  render(<Auth onAuthSuccess={vi.fn()} />);
+  const u = userEvent.setup();
+  const toggle = () =>
+    u.click(screen.getByRole("button", { name: /tienes cuenta/ }));
+  const recover = () =>
+    u.click(screen.getByRole("button", { name: /Olvidé mi contraseña/ }));
+  await recover();
+  expect(screen.getByText(/Ingresa tu email para recuperar/)).toBeVisible();
+  await toggle();
+  expect(
+    screen.queryByText(/Ingresa tu email para recuperar/),
+  ).not.toBeInTheDocument();
+  await toggle();
+  await u.type(screen.getByLabelText("Email"), "ana@test.invalid");
+  await recover();
+  expect(await screen.findByText(/Hemos enviado/)).toBeVisible();
+  await toggle();
+  expect(screen.queryByText(/Hemos enviado/)).not.toBeInTheDocument();
+  await toggle();
+  expect(screen.queryByText(/Hemos enviado/)).not.toBeInTheDocument();
+});
+
+it("ignores recovery responses after switching to registration", async () => {
+  const request = Promise.withResolvers<void>();
+  mock.reset.mockReturnValue(request.promise);
+  render(<Auth onAuthSuccess={vi.fn()} />);
+  const u = userEvent.setup();
+  await u.type(screen.getByLabelText("Email"), "ana@test.invalid");
+  await u.click(screen.getByRole("button", { name: /Olvidé mi contraseña/ }));
+  await u.click(screen.getByRole("button", { name: /Regístrate/ }));
+  await act(async () => request.resolve());
+  expect(screen.queryByText(/Hemos enviado/)).not.toBeInTheDocument();
+});
+
 it("rejects recovery without email and requests it with email", async () => {
   render(<Auth onAuthSuccess={vi.fn()} />);
   const u = userEvent.setup();
@@ -91,6 +149,9 @@ it("rejects recovery without email and requests it with email", async () => {
   await u.click(screen.getByRole("button", { name: /Olvidé mi contraseña/ }));
   expect(mock.reset).toHaveBeenCalledWith("ana@test.invalid");
   expect(await screen.findByText(/Hemos enviado/)).toBeVisible();
+  expect(
+    screen.queryByText(/Ingresa tu email para recuperar/),
+  ).not.toBeInTheDocument();
 });
 it("starts Google login and handles service errors", async () => {
   mock.google.mockRejectedValue(new Error("Google unavailable"));
