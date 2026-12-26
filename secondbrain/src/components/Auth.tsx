@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiWifi } from 'react-icons/fi';
 import { 
   signInUser, 
@@ -29,6 +29,20 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
   const [message, setMessage] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
 
+  const noticeVersion = useRef(0);
+
+  const clearNotices = () => {
+    setError(null);
+    setMessage(null);
+    return ++noticeVersion.current;
+  };
+
+  const switchMode = () => {
+    clearNotices();
+    setShowPassword(false);
+    setIsLogin(!isLogin);
+  };
+
   // Capturar el parámetro del plan de la URL
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -51,8 +65,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
     }
 
     setIsLoading(true);
-    setError(null);
-    setMessage(null);
+    clearNotices();
 
     try {
       const user = await signInUser(email, password);
@@ -78,8 +91,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
     }
 
     setIsLoading(true);
-    setError(null);
-    setMessage(null);
+    clearNotices();
 
     try {
       await signUpUser(email, password, name);
@@ -98,14 +110,17 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
   };
 
   const handleResetPassword = async () => {
+    const version = clearNotices();
     if (!email) {
       setError('Ingresa tu email para recuperar la contraseña');
       return;
     }
     try {
       await resetUserPassword(email);
+      if (version !== noticeVersion.current) return;
       setMessage('Hemos enviado un email para restablecer tu contraseña.');
     } catch (error: unknown) {
+      if (version !== noticeVersion.current) return;
       console.error('❌ Error al enviar recuperación:', error);
       const authError = error as { message?: string };
       setError(authError.message || 'Error al enviar recuperación');
@@ -113,14 +128,17 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
   };
 
   const handleResendVerification = async () => {
+    const version = clearNotices();
     if (!email || !password) {
       setError('Ingresa tu email y contraseña para reenviar la verificación');
       return;
     }
     try {
       await resendEmailVerification(email, password);
+      if (version !== noticeVersion.current) return;
       setMessage('Email de verificación reenviado. Revisa tu bandeja de entrada.');
     } catch (error: unknown) {
+      if (version !== noticeVersion.current) return;
       console.error('❌ Error al reenviar verificación:', error);
       const authError = error as { message?: string };
       setError(authError.message || 'Error al reenviar verificación');
@@ -129,8 +147,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
-    setError(null);
-    setMessage(null);
+    clearNotices();
 
     try {
       const user = await signInWithGoogle();
@@ -244,6 +261,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
@@ -288,7 +306,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
         <div className="mt-6 text-center text-sm text-gray-600 space-y-2">
           {isLogin ? (
             <>
-              <button type="button" className="text-indigo-600 hover:underline" onClick={() => setIsLogin(false)}>
+              <button type="button" className="text-indigo-600 hover:underline" disabled={isLoading} onClick={switchMode}>
                 ¿No tienes cuenta? Regístrate
               </button>
               <div>
@@ -301,7 +319,7 @@ export default function Auth({ onAuthSuccess, initialMode = "login" }: AuthProps
               </div>
             </>
           ) : (
-            <button type="button" className="text-indigo-600 hover:underline" onClick={() => setIsLogin(true)}>
+            <button type="button" className="text-indigo-600 hover:underline" disabled={isLoading} onClick={switchMode}>
               ¿Ya tienes cuenta? Inicia sesión
             </button>
           )}

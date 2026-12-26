@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as projection from "../src/lib/graph-camera";
 
 const require = createRequire(import.meta.url);
 const { transformSync } = require("@babel/core");
-const filename = new URL(
-  "../src/components/statistics/InteractivePeopleGraph.tsx",
-  import.meta.url,
-).pathname;
+const filename = fileURLToPath(
+  new URL("../src/components/statistics/InteractivePeopleGraph.tsx", import.meta.url),
+);
 
 type Worklet = Function & {
   __workletHash?: number;

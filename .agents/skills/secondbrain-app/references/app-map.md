@@ -6,6 +6,7 @@ The native client is a separate `secondbrain-mobile/` Expo workspace; see [mobil
 
 - `src/app/page.tsx`: signed-in diary workspace; coordinates `Sidebar`, personal chat, settings, statistics, people panel, audio, and the current entry. Auth UI appears when there is no session.
 - `src/app/login`, `signup`, `reset-password`: Supabase Auth entry points. `src/components/Auth.tsx` owns the combined sign-in/sign-up behavior; `/signup` passes signup mode even without a plan query.
+  The password button names its next action ("Mostrar contraseña" or "Ocultar contraseña"). Manual mode changes clear notices and discard pending recovery or verification replies. Successful registration keeps its confirmation when returning to login.
 - `src/app/subscription`: monthly plan selection with native button cards, current-plan badge, shared features, and a selected-plan action panel styled by `subscription.module.css`. Quotas come from the server catalogue with `PLAN_LIMITS` defaults; people-chat limits are shared across people. Keep disabled-checkout messaging and existing billing accounts directed to the portal; `src/app/billing/return`: Stripe checkout return and verification. `src/app/dashboard` is the private operational administrator screen, reached only by entering its URL; do not add a menu link. `src/app/admin` remains a legacy owner-scoped diagnostic screen that rejects manual paid-plan assignment.
 - `src/app/layout.tsx`: Spanish document metadata, viewport, `AuthWrapper`, welcome manager, and chunk error handling.
 
